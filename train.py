@@ -26,6 +26,7 @@ class DashSteeringCallback(BaseCallback):
                 for param_group in self.model.policy.optimizer.param_groups:
                     param_group["lr"] = new_lr
             self.last_lr = new_lr
+            print(f"\n[DASH STEERING] Learning rate set to {new_lr} (num_timesteps={self.num_timesteps})")
 
         # 2. Check if target episodes count has been reached
         target_eps = int(cfg.get("target_episodes", 50))
@@ -83,7 +84,7 @@ def start_training_loop(use_gui=False, total_timesteps=500_000):
         )
 
     checkpoint_cb = CheckpointCallback(
-        save_freq=5_000,
+        save_freq=10_000,
         save_path="./models/checkpoints/",
         name_prefix="indore_ppo",
         verbose=1,

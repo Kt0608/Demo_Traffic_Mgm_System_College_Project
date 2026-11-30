@@ -132,247 +132,253 @@ app.index_string = """
 # ══════════════════════════════════════════════════════════════════════════════
 # Dashboard Layout
 # ══════════════════════════════════════════════════════════════════════════════
-app.layout = html.Div([
-    dcc.Interval(id="telemetry-interval", interval=1000, n_intervals=0),
+def serve_layout():
+    cfg = get_config_snapshot()   # live values on every page load / reload
+    return html.Div([
+        dcc.Interval(id="telemetry-interval", interval=1000, n_intervals=0),
 
-    # Top Title Header
-    html.Div([
+        # Top Title Header
         html.Div([
-            html.H1(
-                "INDORE ARTERIAL GRID // RL DIGITAL TWIN COMMAND CENTER",
-                style={"margin": "0", "fontSize": "22px", "fontWeight": "900", "letterSpacing": "-0.5px"},
-            ),
+            html.Div([
+                html.H1(
+                    "INDORE ARTERIAL GRID // RL DIGITAL TWIN COMMAND CENTER",
+                    style={"margin": "0", "fontSize": "22px", "fontWeight": "900", "letterSpacing": "-0.5px"},
+                ),
+                html.Div(
+                    "4-INTERSECTION SUMO + TRACI + STABLE-BASELINES3 PPO LIVE TELEMETRY & STEERING",
+                    style={"fontSize": "12px", "fontWeight": "700", "marginTop": "4px"},
+                ),
+            ]),
             html.Div(
-                "4-INTERSECTION SUMO + TRACI + STABLE-BASELINES3 PPO LIVE TELEMETRY & STEERING",
-                style={"fontSize": "12px", "fontWeight": "700", "marginTop": "4px"},
-            ),
-        ]),
-        html.Div(
-            id="header-sim-status",
-            style={
-                "backgroundColor": PURE_WHITE,
-                "border": f"3px solid {PURE_BLACK}",
-                "boxShadow": f"4px 4px 0px {PURE_BLACK}",
-                "padding": "8px 14px",
-                "fontWeight": "900",
-                "fontSize": "13px",
-            },
-        ),
-    ], style={
-        **BRUTAL_CARD_STYLE,
-        "backgroundColor": ACCENT_YELLOW,
-        "display": "flex",
-        "justifyContent": "space-between",
-        "alignItems": "center",
-        "marginBottom": "18px",
-    }),
-
-    # Main 2-Column Body: Left Control Sidebar + Right KPI & Chart Grid
-    html.Div([
-        # ── LEFT CONTROL SIDEBAR (LIVE STEERING INPUTS) ──
-        html.Div([
-            html.Div(
-                "LIVE STEERING CONTROLS",
+                id="header-sim-status",
                 style={
-                    "fontSize": "16px",
+                    "backgroundColor": PURE_WHITE,
+                    "border": f"3px solid {PURE_BLACK}",
+                    "boxShadow": f"4px 4px 0px {PURE_BLACK}",
+                    "padding": "8px 14px",
                     "fontWeight": "900",
-                    "borderBottom": f"3px solid {PURE_BLACK}",
-                    "paddingBottom": "8px",
-                    "marginBottom": "14px",
+                    "fontSize": "13px",
                 },
-            ),
-
-            # 1. Brain Toggle Switch
-            html.Div([
-                html.Label("1. SIGNAL CONTROL BRAIN:", style={"fontWeight": "900", "fontSize": "12px"}),
-                dcc.RadioItems(
-                    id="brain-toggle",
-                    options=[
-                        {"label": " RL AGENT (PPO BRAIN)", "value": "RL"},
-                        {"label": " FIXED-TIME TIMER", "value": "FIXED"},
-                    ],
-                    value="RL",
-                    labelStyle={"display": "block", "marginTop": "8px", "fontWeight": "900", "cursor": "pointer"},
-                    inputStyle={"marginRight": "8px", "transform": "scale(1.3)"},
-                ),
-                html.Div(
-                    id="brain-status-badge",
-                    style={
-                        "marginTop": "10px",
-                        "padding": "8px",
-                        "border": f"3px solid {PURE_BLACK}",
-                        "boxShadow": f"4px 4px 0px {PURE_BLACK}",
-                        "fontWeight": "900",
-                        "textAlign": "center",
-                        "fontSize": "13px",
-                    },
-                ),
-            ], style={"marginBottom": "20px"}),
-
-            # 2. Traffic Density Slider
-            html.Div([
-                html.Label(
-                    id="density-slider-label",
-                    children="2. TRAFFIC DENSITY: 1.0x",
-                    style={"fontWeight": "900", "fontSize": "12px", "display": "block", "marginBottom": "8px"},
-                ),
-                dcc.Slider(
-                    id="density-slider",
-                    min=0.5,
-                    max=3.0,
-                    step=0.25,
-                    value=1.0,
-                    marks={0.5: "0.5x", 1.0: "1x", 2.0: "2x", 3.0: "3x"},
-                ),
-            ], style={"marginBottom": "24px"}),
-
-            # 3. Target Episodes & Learning Rate Inputs
-            html.Div([
-                html.Label(
-                    "3. TARGET EPISODES:",
-                    style={"fontWeight": "900", "fontSize": "12px", "display": "block", "marginBottom": "4px"},
-                ),
-                dcc.Input(
-                    id="target-episodes-input",
-                    type="number",
-                    value=50,
-                    min=1,
-                    max=10000,
-                    step=1,
-                    className="brutal-input",
-                ),
-                html.Label(
-                    "4. PPO LEARNING RATE:",
-                    style={"fontWeight": "900", "fontSize": "12px", "display": "block", "marginTop": "14px", "marginBottom": "4px"},
-                ),
-                dcc.Input(
-                    id="learning-rate-input",
-                    type="number",
-                    value=0.0003,
-                    min=0.00001,
-                    max=0.05,
-                    step=0.00005,
-                    className="brutal-input",
-                ),
-                html.Div(
-                    id="training-params-feedback",
-                    style={"fontSize": "11px", "fontWeight": "800", "marginTop": "8px"},
-                ),
-            ], style={"marginBottom": "20px"}),
-
-            # 5. Simulation Step Delay Slider
-            html.Div([
-                html.Label(
-                    id="delay-slider-label",
-                    children="5. STEP DELAY: 0 ms",
-                    style={"fontWeight": "900", "fontSize": "12px", "display": "block", "marginBottom": "8px"},
-                ),
-                dcc.Slider(
-                    id="step-delay-slider",
-                    min=0,
-                    max=500,
-                    step=50,
-                    value=0,
-                    marks={0: "0ms", 250: "250ms", 500: "500ms"},
-                ),
-            ], style={"marginBottom": "26px"}),
-
-            # 6. Dispatch Emergency Vehicle Push-Button
-            html.Button(
-                "DISPATCH EMERGENCY VEHICLE",
-                id="dispatch-ev-btn",
-                n_clicks=0,
-                className="brutal-btn",
-            ),
-            html.Div(
-                id="ev-button-feedback",
-                style={"fontSize": "11px", "fontWeight": "900", "marginTop": "10px", "textAlign": "center"},
             ),
         ], style={
             **BRUTAL_CARD_STYLE,
-            "backgroundColor": PURE_WHITE,
-            "width": "300px",
-            "flexShrink": "0",
+            "backgroundColor": ACCENT_YELLOW,
+            "display": "flex",
+            "justifyContent": "space-between",
+            "alignItems": "center",
+            "marginBottom": "18px",
         }),
 
-        # ── RIGHT CONTENT AREA (TOP KPI BANNER + MAIN VISUALIZATION GRID) ──
+        # Main 2-Column Body: Left Control Sidebar + Right KPI & Chart Grid
         html.Div([
-            # Top KPI Banner (4 Brutalist Metric Cards)
-            html.Div([
-                # Card 1: Emergency Response Status Card
-                html.Div([
-                    html.Div("EMERGENCY RESPONSE STATUS", style={"fontSize": "11px", "fontWeight": "900"}),
-                    html.Div(id="kpi-ev-id", style={"fontSize": "18px", "fontWeight": "900", "marginTop": "4px"}),
-                    html.Div(id="kpi-ev-junction", style={"fontSize": "12px", "fontWeight": "800", "marginTop": "4px"}),
-                    html.Div(
-                        id="kpi-ev-time-saved",
-                        style={
-                            "marginTop": "6px",
-                            "padding": "4px 6px",
-                            "backgroundColor": PURE_WHITE,
-                            "border": f"2px solid {PURE_BLACK}",
-                            "fontWeight": "900",
-                            "fontSize": "12px",
-                        },
-                    ),
-                ], style={**BRUTAL_CARD_STYLE, "backgroundColor": ACCENT_PINK, "flex": "1"}),
-
-                # Card 2: Live CO2 Emissions & Fuel Wasted
-                html.Div([
-                    html.Div("ENVIRONMENTAL TELEMETRY", style={"fontSize": "11px", "fontWeight": "900"}),
-                    html.Div(id="kpi-co2-total", style={"fontSize": "20px", "fontWeight": "900", "marginTop": "4px"}),
-                    html.Div(id="kpi-co2-rate", style={"fontSize": "12px", "fontWeight": "800", "marginTop": "4px"}),
-                    html.Div(id="kpi-fuel-stats", style={"fontSize": "12px", "fontWeight": "900", "marginTop": "4px"}),
-                ], style={**BRUTAL_CARD_STYLE, "backgroundColor": ACCENT_YELLOW, "flex": "1"}),
-
-                # Card 3: Network Throughput
-                html.Div([
-                    html.Div("NETWORK THROUGHPUT", style={"fontSize": "11px", "fontWeight": "900"}),
-                    html.Div(id="kpi-throughput", style={"fontSize": "24px", "fontWeight": "900", "marginTop": "6px"}),
-                    html.Div("CARS CLEARED / MIN", style={"fontSize": "11px", "fontWeight": "800", "marginTop": "4px"}),
-                    html.Div(id="kpi-active-vehicles", style={"fontSize": "12px", "fontWeight": "900", "marginTop": "6px"}),
-                ], style={**BRUTAL_CARD_STYLE, "backgroundColor": ACCENT_CYAN, "flex": "1"}),
-
-                # Card 4: Phase Flicker Rate
-                html.Div([
-                    html.Div("SIGNAL STABILITY", style={"fontSize": "11px", "fontWeight": "900"}),
-                    html.Div(id="kpi-flicker-rate", style={"fontSize": "24px", "fontWeight": "900", "marginTop": "6px"}),
-                    html.Div("PHASE SWITCHES / MIN", style={"fontSize": "11px", "fontWeight": "800", "marginTop": "4px"}),
-                    html.Div("MIN GREEN LOCK: 10.0s", style={"fontSize": "12px", "fontWeight": "900", "marginTop": "6px"}),
-                ], style={**BRUTAL_CARD_STYLE, "backgroundColor": ACCENT_LIME, "flex": "1"}),
-            ], style={"display": "flex", "gap": "16px", "marginBottom": "18px"}),
-
-            # Main Visualization Grid
-            # Row 1: Chart 1 (Full Width Live Global Queue Length with RL vs Fixed Shading)
+            # ── LEFT CONTROL SIDEBAR (LIVE STEERING INPUTS) ──
             html.Div([
                 html.Div(
-                    "CHART 1 // LIVE GLOBAL QUEUE LENGTH (RL AGENT VS. FIXED-TIME SHADING)",
-                    style={"fontWeight": "900", "fontSize": "13px", "marginBottom": "6px"},
+                    "LIVE STEERING CONTROLS",
+                    style={
+                        "fontSize": "16px",
+                        "fontWeight": "900",
+                        "borderBottom": f"3px solid {PURE_BLACK}",
+                        "paddingBottom": "8px",
+                        "marginBottom": "14px",
+                    },
                 ),
-                dcc.Graph(id="chart-global-queue", config={"displayModeBar": False}, style={"height": "260px"}),
-            ], style={**BRUTAL_CARD_STYLE, "backgroundColor": PURE_WHITE, "marginBottom": "18px"}),
 
-            # Row 2: Chart 2 (4-Intersection Queue Grid) & Chart 3 (Live Cumulative RL Reward Curve)
+                # 1. Brain Toggle Switch
+                html.Div([
+                    html.Label("1. SIGNAL CONTROL BRAIN:", style={"fontWeight": "900", "fontSize": "12px"}),
+                    dcc.RadioItems(
+                        id="brain-toggle",
+                        options=[
+                            {"label": " RL AGENT (PPO BRAIN)", "value": "RL"},
+                            {"label": " FIXED-TIME TIMER", "value": "FIXED"},
+                        ],
+                        value=cfg["control_mode"],
+                        labelStyle={"display": "block", "marginTop": "8px", "fontWeight": "900", "cursor": "pointer"},
+                        inputStyle={"marginRight": "8px", "transform": "scale(1.3)"},
+                    ),
+                    html.Div(
+                        id="brain-status-badge",
+                        style={
+                            "marginTop": "10px",
+                            "padding": "8px",
+                            "border": f"3px solid {PURE_BLACK}",
+                            "boxShadow": f"4px 4px 0px {PURE_BLACK}",
+                            "fontWeight": "900",
+                            "textAlign": "center",
+                            "fontSize": "13px",
+                        },
+                    ),
+                ], style={"marginBottom": "20px"}),
+
+                # 2. Traffic Density Slider
+                html.Div([
+                    html.Label(
+                        id="density-slider-label",
+                        children="2. TRAFFIC DENSITY: 1.0x",
+                        style={"fontWeight": "900", "fontSize": "12px", "display": "block", "marginBottom": "8px"},
+                    ),
+                    dcc.Slider(
+                        id="density-slider",
+                        min=0.5,
+                        max=3.0,
+                        step=0.25,
+                        value=cfg["traffic_density"],
+                        marks={0.5: "0.5x", 1.0: "1x", 2.0: "2x", 3.0: "3x"},
+                    ),
+                ], style={"marginBottom": "24px"}),
+
+                # 3. Target Episodes & Learning Rate Inputs
+                html.Div([
+                    html.Label(
+                        "3. TARGET EPISODES:",
+                        style={"fontWeight": "900", "fontSize": "12px", "display": "block", "marginBottom": "4px"},
+                    ),
+                    dcc.Input(
+                        id="target-episodes-input",
+                        type="number",
+                        value=cfg["target_episodes"],
+                        debounce=True,
+                        min=1,
+                        max=10000,
+                        step=1,
+                        className="brutal-input",
+                    ),
+                    html.Label(
+                        "4. PPO LEARNING RATE:",
+                        style={"fontWeight": "900", "fontSize": "12px", "display": "block", "marginTop": "14px", "marginBottom": "4px"},
+                    ),
+                    dcc.Input(
+                        id="learning-rate-input",
+                        type="number",
+                        value=cfg["learning_rate"],
+                        debounce=True,
+                        min=0.00001,
+                        max=0.05,
+                        step="any",
+                        className="brutal-input",
+                    ),
+                    html.Div(
+                        id="training-params-feedback",
+                        style={"fontSize": "11px", "fontWeight": "800", "marginTop": "8px"},
+                    ),
+                ], style={"marginBottom": "20px"}),
+
+                # 5. Simulation Step Delay Slider
+                html.Div([
+                    html.Label(
+                        id="delay-slider-label",
+                        children="5. STEP DELAY: 0 ms",
+                        style={"fontWeight": "900", "fontSize": "12px", "display": "block", "marginBottom": "8px"},
+                    ),
+                    dcc.Slider(
+                        id="step-delay-slider",
+                        min=0,
+                        max=500,
+                        step=50,
+                        value=cfg["step_delay_ms"],
+                        marks={0: "0ms", 250: "250ms", 500: "500ms"},
+                    ),
+                ], style={"marginBottom": "26px"}),
+
+                # 6. Dispatch Emergency Vehicle Push-Button
+                html.Button(
+                    "DISPATCH EMERGENCY VEHICLE",
+                    id="dispatch-ev-btn",
+                    n_clicks=0,
+                    className="brutal-btn",
+                ),
+                html.Div(
+                    id="ev-button-feedback",
+                    style={"fontSize": "11px", "fontWeight": "900", "marginTop": "10px", "textAlign": "center"},
+                ),
+            ], style={
+                **BRUTAL_CARD_STYLE,
+                "backgroundColor": PURE_WHITE,
+                "width": "300px",
+                "flexShrink": "0",
+            }),
+
+            # ── RIGHT CONTENT AREA (TOP KPI BANNER + MAIN VISUALIZATION GRID) ──
             html.Div([
+                # Top KPI Banner (4 Brutalist Metric Cards)
                 html.Div([
-                    html.Div(
-                        "CHART 2 // 4-INTERSECTION REAL-TIME QUEUE CONGESTION GRID",
-                        style={"fontWeight": "900", "fontSize": "13px", "marginBottom": "6px"},
-                    ),
-                    dcc.Graph(id="chart-intersection-grid", config={"displayModeBar": False}, style={"height": "260px"}),
-                ], style={**BRUTAL_CARD_STYLE, "backgroundColor": PURE_WHITE, "flex": "1"}),
+                    # Card 1: Emergency Response Status Card
+                    html.Div([
+                        html.Div("EMERGENCY RESPONSE STATUS", style={"fontSize": "11px", "fontWeight": "900"}),
+                        html.Div(id="kpi-ev-id", style={"fontSize": "18px", "fontWeight": "900", "marginTop": "4px"}),
+                        html.Div(id="kpi-ev-junction", style={"fontSize": "12px", "fontWeight": "800", "marginTop": "4px"}),
+                        html.Div(
+                            id="kpi-ev-time-saved",
+                            style={
+                                "marginTop": "6px",
+                                "padding": "4px 6px",
+                                "backgroundColor": PURE_WHITE,
+                                "border": f"2px solid {PURE_BLACK}",
+                                "fontWeight": "900",
+                                "fontSize": "12px",
+                            },
+                        ),
+                    ], style={**BRUTAL_CARD_STYLE, "backgroundColor": ACCENT_PINK, "flex": "1"}),
 
+                    # Card 2: Live CO2 Emissions & Fuel Wasted
+                    html.Div([
+                        html.Div("ENVIRONMENTAL TELEMETRY", style={"fontSize": "11px", "fontWeight": "900"}),
+                        html.Div(id="kpi-co2-total", style={"fontSize": "20px", "fontWeight": "900", "marginTop": "4px"}),
+                        html.Div(id="kpi-co2-rate", style={"fontSize": "12px", "fontWeight": "800", "marginTop": "4px"}),
+                        html.Div(id="kpi-fuel-stats", style={"fontSize": "12px", "fontWeight": "900", "marginTop": "4px"}),
+                    ], style={**BRUTAL_CARD_STYLE, "backgroundColor": ACCENT_YELLOW, "flex": "1"}),
+
+                    # Card 3: Network Throughput
+                    html.Div([
+                        html.Div("NETWORK THROUGHPUT", style={"fontSize": "11px", "fontWeight": "900"}),
+                        html.Div(id="kpi-throughput", style={"fontSize": "24px", "fontWeight": "900", "marginTop": "6px"}),
+                        html.Div("CARS CLEARED / MIN", style={"fontSize": "11px", "fontWeight": "800", "marginTop": "4px"}),
+                        html.Div(id="kpi-active-vehicles", style={"fontSize": "12px", "fontWeight": "900", "marginTop": "6px"}),
+                    ], style={**BRUTAL_CARD_STYLE, "backgroundColor": ACCENT_CYAN, "flex": "1"}),
+
+                    # Card 4: Phase Flicker Rate
+                    html.Div([
+                        html.Div("SIGNAL STABILITY", style={"fontSize": "11px", "fontWeight": "900"}),
+                        html.Div(id="kpi-flicker-rate", style={"fontSize": "24px", "fontWeight": "900", "marginTop": "6px"}),
+                        html.Div("PHASE SWITCHES / MIN", style={"fontSize": "11px", "fontWeight": "800", "marginTop": "4px"}),
+                        html.Div("MIN GREEN LOCK: 10.0s", style={"fontSize": "12px", "fontWeight": "900", "marginTop": "6px"}),
+                    ], style={**BRUTAL_CARD_STYLE, "backgroundColor": ACCENT_LIME, "flex": "1"}),
+                ], style={"display": "flex", "gap": "16px", "marginBottom": "18px"}),
+
+                # Main Visualization Grid
+                # Row 1: Chart 1 (Full Width Live Global Queue Length with RL vs Fixed Shading)
                 html.Div([
                     html.Div(
-                        "CHART 3 // LIVE CUMULATIVE RL REWARD CONVERGENCE CURVE",
+                        "CHART 1 // LIVE GLOBAL QUEUE LENGTH (RL AGENT VS. FIXED-TIME SHADING)",
                         style={"fontWeight": "900", "fontSize": "13px", "marginBottom": "6px"},
                     ),
-                    dcc.Graph(id="chart-reward-curve", config={"displayModeBar": False}, style={"height": "260px"}),
-                ], style={**BRUTAL_CARD_STYLE, "backgroundColor": PURE_WHITE, "flex": "1"}),
-            ], style={"display": "flex", "gap": "16px"}),
-        ], style={"flex": "1", "display": "flex", "flexDirection": "column"}),
-    ], style={"display": "flex", "gap": "18px", "alignItems": "flex-start"}),
-])
+                    dcc.Graph(id="chart-global-queue", config={"displayModeBar": False}, style={"height": "260px"}),
+                ], style={**BRUTAL_CARD_STYLE, "backgroundColor": PURE_WHITE, "marginBottom": "18px"}),
+
+                # Row 2: Chart 2 (4-Intersection Queue Grid) & Chart 3 (Live Cumulative RL Reward Curve)
+                html.Div([
+                    html.Div([
+                        html.Div(
+                            "CHART 2 // 4-INTERSECTION REAL-TIME QUEUE CONGESTION GRID",
+                            style={"fontWeight": "900", "fontSize": "13px", "marginBottom": "6px"},
+                        ),
+                        dcc.Graph(id="chart-intersection-grid", config={"displayModeBar": False}, style={"height": "260px"}),
+                    ], style={**BRUTAL_CARD_STYLE, "backgroundColor": PURE_WHITE, "flex": "1"}),
+
+                    html.Div([
+                        html.Div(
+                            "CHART 3 // LIVE CUMULATIVE RL REWARD CONVERGENCE CURVE",
+                            style={"fontWeight": "900", "fontSize": "13px", "marginBottom": "6px"},
+                        ),
+                        dcc.Graph(id="chart-reward-curve", config={"displayModeBar": False}, style={"height": "260px"}),
+                    ], style={**BRUTAL_CARD_STYLE, "backgroundColor": PURE_WHITE, "flex": "1"}),
+                ], style={"display": "flex", "gap": "16px"}),
+            ], style={"flex": "1", "display": "flex", "flexDirection": "column"}),
+        ], style={"display": "flex", "gap": "18px", "alignItems": "flex-start"}),
+    ])
+
+app.layout = serve_layout   # function: Dash re-runs it on each page load
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -418,6 +424,7 @@ def cb_set_density(val):
     Output("training-params-feedback", "children"),
     Input("target-episodes-input", "value"),
     Input("learning-rate-input", "value"),
+    prevent_initial_call=True,
 )
 def cb_set_training_params(target_eps, lr):
     if target_eps is not None:
@@ -569,7 +576,7 @@ def cb_update_telemetry(_):
     _apply_brutal_chart_layout(fig_queue, yaxis_title="STOPPED VEHICLES")
 
     # ── CHART 2: 4-Intersection Congestion Bar Grid (Green to Gridlock Red) ──
-    int_names_short = ["J1: Satya Sai", "J2: Vijay Nagar", "J3: Radisson", "J4: Bombay Hospital"]
+    int_names_short = ["J1: Cluster1", "J2: BombayH", "J3: MR10/Ring", "J4: VijayNgr"]
     int_counts = [m["intersection_queues"].get(full_name, 0) for full_name in INTERSECTION_NAMES]
     bar_colors = []
     for c in int_counts:

@@ -28,7 +28,7 @@ class IndoreRoundaboutEnv(gym.Env):
 
     # Vehicles/sec injected by the static route file (randomTrips -p 2  ->  0.5 veh/s).
     # Lower this together with a larger -p if the roads still jam.
-    STATIC_RATE_VPS = 0.5
+    STATIC_RATE_VPS = 0.28
 
     def __init__(
         self,
