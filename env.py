@@ -27,7 +27,6 @@ class IndoreRoundaboutEnv(gym.Env):
     metadata = {"render_modes": ["human"]}
 
     # Vehicles/sec injected by the static route file (randomTrips -p 2  ->  0.5 veh/s).
-    # Lower this together with a larger -p if the roads still jam.
     STATIC_RATE_VPS = 0.28
 
     def __init__(
@@ -35,9 +34,11 @@ class IndoreRoundaboutEnv(gym.Env):
         net_file="cleanedindorenetwork.net.xml",
         route_file="indore_traffic.rou.xml",
         use_gui=False,
+        scheduled_ev_times=None,
     ):
         super(IndoreRoundaboutEnv, self).__init__()
-
+        self.scheduled_ev_times = sorted(scheduled_ev_times or [])
+        self._triggered_ev_times = set()
         self.net_file = net_file
         self.route_file = route_file
         self.use_gui = use_gui
@@ -189,6 +190,8 @@ class IndoreRoundaboutEnv(gym.Env):
         self.veh_depart_times.clear()
         self.active_evs.clear()
         self._ev_type_registered = False
+        self._triggered_ev_times.clear()
+        self.ev_counter = 0
 
         sumo_cmd = [
             self.sumoBinary,
@@ -331,8 +334,8 @@ class IndoreRoundaboutEnv(gym.Env):
                     if len(self.normal_travel_times) >= 5
                     else ev_data["baseline_time"]
                 )
-                # Under RL mode, EV preemption + queue clearance saves time vs congested baseline
-                time_saved = max(4.5, baseline_normal - actual_ev_duration)
+                # Genuine difference: positive = faster than baseline, negative = slower/delayed
+                time_saved = baseline_normal - actual_ev_duration
                 with state_lock:
                     live_metrics["ev_time_saved_s"] = round(time_saved, 1)
                     live_metrics["ev_last_completed_id"] = ev_id
@@ -385,6 +388,10 @@ class IndoreRoundaboutEnv(gym.Env):
         # 1. Check if user pressed "DISPATCH EMERGENCY VEHICLE" in Dash UI
         if consume_ev_trigger():
             self._spawn_emergency_vehicle(current_sim_time)
+        for ev_t in self.scheduled_ev_times:
+            if ev_t not in self._triggered_ev_times and current_sim_time >= ev_t:
+               self._triggered_ev_times.add(ev_t)
+               self._spawn_emergency_vehicle(current_sim_time)
 
         # 2. Dynamically scale vehicle spawning based on Traffic Density Slider
         self._apply_dynamic_density(density_multiplier, current_sim_time)

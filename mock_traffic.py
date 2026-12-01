@@ -83,8 +83,8 @@ def generate_mock_traffic(
     trips_out: str = "mock_trips.trips.xml",
     routes_out: str = "indore_traffic.rou.xml",
     duration: int = 3600,
-    n_vehicles: int = 1000,
-    seed: int = 42,
+    n_vehicles: int = 1160,
+    seed: int = 74,
 ) -> str:
     """
     Generates realistic mock trips and compiles valid multi-hop routes into
@@ -191,8 +191,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Generate realistic mock traffic routes for Indore SUMO")
     parser.add_argument("--net", default="cleanedindorenetwork.net.xml", help="SUMO network XML")
     parser.add_argument("--out", default="indore_traffic.rou.xml", help="Output route XML")
-    parser.add_argument("--vehicles", type=int, default=1000, help="Number of mock vehicles over 3600s")
-    parser.add_argument("--seed", type=int, default=42, help="Random seed")
+    parser.add_argument("--vehicles", type=int, default=1160, help="Number of mock vehicles over 3600s")
+    parser.add_argument("--seed", type=int, default=74, help="Random seed")
     args = parser.parse_args()
 
     generate_mock_traffic(

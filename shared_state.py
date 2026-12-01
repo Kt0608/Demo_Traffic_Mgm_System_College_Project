@@ -21,8 +21,8 @@ INTERSECTION_NAMES = [
 global_config = {
     "control_mode": "RL",           # "RL" (PPO Agent) or "FIXED" (SUMO Default Timer)
     "traffic_density": 1.0,         # 0.5x to 3.0x dynamic traffic spawner multiplier
-    "target_episodes": 150,          # Target episodes to run in current session
-    "learning_rate": 3e-4,          # Live PPO learning rate
+    "target_episodes": 400,         # Raised so 200k timesteps won't cut off early
+    "learning_rate": 1e-4,        # Softer LR for 100k -> 200k fine-tuning
     "step_delay_ms": 0,             # Artificial delay per step (0ms to 500ms) for visual inspection
     "spawn_ev": False,              # Trigger flag set by "DISPATCH EMERGENCY VEHICLE" button
 }

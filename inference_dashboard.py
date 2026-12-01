@@ -185,10 +185,7 @@ def serve_layout():
                     "INDORE ARTERIAL GRID // TRAINED PPO EVALUATION & INFERENCE LAB",
                     style={"margin": "0", "fontSize": "21px", "fontWeight": "900", "letterSpacing": "-0.5px"},
                 ),
-                html.Div(
-                    "DETERMINISTIC SB3 PPO CHECKPOINT BENCHMARKING ON MOCK REAL-WORLD TRAFFIC (NON-SUMO)",
-                    style={"fontSize": "12px", "fontWeight": "800", "marginTop": "4px"},
-                ),
+               
             ]),
             html.Div(
                 id="inf-header-status",
@@ -784,7 +781,7 @@ def cb_update_dashboard(_):
         fig_queue.add_trace(go.Scatter(
             x=steps, y=fx_qs, mode="lines",
             line=dict(color=ACCENT_PINK, width=2, dash="dash"),
-            name="Fixed Lights Benchmark (Shadow)",
+            name="Fixed Lights Benchmark",
         ))
         # Active controller queue curve
         fig_queue.add_trace(go.Scatter(

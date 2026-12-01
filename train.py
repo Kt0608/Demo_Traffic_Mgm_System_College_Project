@@ -18,7 +18,7 @@ class DashSteeringCallback(BaseCallback):
         cfg = get_config_snapshot()
 
         # 1. Dynamically update optimizer learning rate if changed on Dash UI
-        new_lr = float(cfg.get("learning_rate", 3e-4))
+        new_lr = float(cfg.get("learning_rate", 1e-4))
         if self.last_lr != new_lr and new_lr > 0:
             self.model.learning_rate = new_lr
             self.model.lr_schedule = lambda _: new_lr
@@ -68,7 +68,7 @@ def start_training_loop(use_gui=False, total_timesteps=500_000):
     if existing_ckpt:
         print(f"Found checkpoint {existing_ckpt}. Loading into Digital Twin environment...")
         train_env = IndoreRoundaboutEnv(use_gui=use_gui)
-        model = PPO.load(existing_ckpt, env=train_env, verbose=1)
+        model = PPO.load(existing_ckpt, env=train_env, verbose=1,custom_objects={"ent_coef": 0.005})
     else:
         print("No checkpoints found. Starting fresh 4-Intersection PPO training...")
         train_env = IndoreRoundaboutEnv(use_gui=use_gui)
@@ -76,11 +76,11 @@ def start_training_loop(use_gui=False, total_timesteps=500_000):
             "MlpPolicy",
             train_env,
             verbose=1,
-            learning_rate=3e-4,
+            learning_rate=1e-4,
             n_steps=2048,
             batch_size=64,
             gamma=0.99,
-            ent_coef=0.01,
+            ent_coef=0.005,
         )
 
     checkpoint_cb = CheckpointCallback(
@@ -107,4 +107,4 @@ def start_training_loop(use_gui=False, total_timesteps=500_000):
 
 
 if __name__ == "__main__":
-    start_training_loop(use_gui=False, total_timesteps=100_000)
+    start_training_loop(use_gui=False, total_timesteps=300_000)
